@@ -32,8 +32,11 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "target/smart-home-backend-0.0.1-SNAPSHOT.jar"
           target: "/home/ubuntu/"
+          strip_components: 1
+          overwrite: true
+          debug: true
 
-      - name: Deploy and Restart
+      - name: Restart Smart Home Service
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -42,13 +45,11 @@ jobs:
           script: |
             set -e
 
-            echo "=== Deploying Smart Home Backend ==="
+            echo "========================================"
+            echo "Deploying Smart Home Backend"
+            echo "========================================"
 
-            echo "Copying latest JAR..."
-            cp /home/ubuntu/target/smart-home-backend-0.0.1-SNAPSHOT.jar \
-               /home/ubuntu/smart-home-backend-0.0.1-SNAPSHOT.jar
-
-            echo "Verifying deployed JAR..."
+            echo "Checking deployed JAR..."
             ls -lh /home/ubuntu/smart-home-backend-0.0.1-SNAPSHOT.jar
 
             echo "Restarting service..."
@@ -57,10 +58,12 @@ jobs:
             echo "Waiting for application to start..."
             sleep 15
 
-            echo "Checking service status..."
+            echo "Service Status:"
             sudo systemctl is-active smart-home
 
-            echo "Recent logs:"
+            echo "Recent Logs:"
             sudo journalctl -u smart-home -n 30 --no-pager
 
-            echo "Deployment completed successfully."
+            echo "========================================"
+            echo "Deployment completed successfully!"
+            echo "========================================"
