@@ -20,7 +20,6 @@ import com.suresh.smarthome.sensor.entity.Sensor;
 import com.suresh.smarthome.sensor.repository.SensorRepository;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -32,16 +31,16 @@ public class ActivityService {
     private final SensorRepository sensorRepository;
 
 
-	public Page<ActivityResponse> getAllActivities(int page, int size) {
-	
-	    Pageable pageable = PageRequest.of(
-	            page,
-	            size,
-	            Sort.by(Sort.Direction.DESC, "activityTime"));
-	
-	    return activityRepository.findAll(pageable)
-	            .map(ActivityMapper::toResponse);
-	}
+	public List<ActivityResponse> getAllActivities() {
+
+    Pageable pageable = PageRequest.of(0, 20);
+
+    return activityRepository
+            .findAllByOrderByActivityTimeDesc(pageable)
+            .stream()
+            .map(ActivityMapper::toResponse)
+            .toList();
+}
 
     @Transactional
     public void processMotionEvent(MotionRequest request) {
