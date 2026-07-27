@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.suresh.smarthome.activity.dto.request.MotionRequest;
@@ -18,6 +19,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 
 @RestController
 @RequestMapping("/api/activities")
@@ -35,9 +37,12 @@ public class ActivityController {
         @ApiResponse(responseCode = "200", description = "Activities retrieved successfully")
     })
     @GetMapping
-    public List<ActivityResponse> getAllActivities() {
-        return activityService.getAllActivities();
-    }
+	public Page<ActivityResponse> getAllActivities(
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "20") int size) {
+	
+	    return activityService.getAllActivities(page, size);
+	}
 
     @Operation(summary = "Process a motion event")
     @ApiResponses({
