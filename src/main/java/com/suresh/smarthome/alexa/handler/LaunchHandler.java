@@ -2,7 +2,7 @@ package com.suresh.smarthome.alexa.handler;
 
 import com.suresh.smarthome.alexa.dto.request.AlexaRequest;
 import com.suresh.smarthome.alexa.dto.response.AlexaResponse;
-import com.suresh.smarthome.alexa.enums.AlexaIntent;
+import com.suresh.smarthome.alexa.speech.SpeechService;
 import com.suresh.smarthome.alexa.util.AlexaResponseBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -12,17 +12,17 @@ import org.springframework.stereotype.Component;
 public class LaunchHandler implements IntentHandler {
 
     private final AlexaResponseBuilder responseBuilder;
-
+    private final SpeechService speechService;
     @Override
-    public AlexaIntent supports() {
-        return AlexaIntent.LAUNCH;
+    public String requestName() {
+        return "LaunchRequest";
     }
 
     @Override
     public AlexaResponse handle(AlexaRequest request) {
 
-        return responseBuilder.tell(
-                "Welcome to SAVI. How can I help you today?"
-        );
+    	return responseBuilder.tell(
+    	        speechService.welcome()
+    	);
     }
 }

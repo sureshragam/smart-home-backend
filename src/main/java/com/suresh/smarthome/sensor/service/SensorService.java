@@ -29,6 +29,7 @@ import com.suresh.smarthome.sensor.mapper.SensorMapper;
 import com.suresh.smarthome.sensor.mapper.SensorReadingMapper;
 import com.suresh.smarthome.sensor.repository.SensorReadingRepository;
 import com.suresh.smarthome.sensor.repository.SensorRepository;
+import com.suresh.smarthome.sensor.enums.ReadingType;
 
 import lombok.RequiredArgsConstructor;
 
@@ -235,5 +236,19 @@ public class SensorService {
 		        .map(SensorMapper::toSensorResponse)
 		        .toList();
 		return sensors;
+	}
+	
+	public Optional<SensorReading> getLatestTemperatureReading() {
+
+	    return sensorReadingRepository
+	            .findTopByReadingTypeOrderByReadingTimeDesc(
+	                    ReadingType.TEMPERATURE);
+	}
+
+	public Optional<SensorReading> getLatestHumidityReading() {
+
+	    return sensorReadingRepository
+	            .findTopByReadingTypeOrderByReadingTimeDesc(
+	                    ReadingType.HUMIDITY);
 	}
 }
