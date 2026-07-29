@@ -47,7 +47,8 @@ public class SecurityConfig {
                                 "/api/devices/register",
                                 "/api/devices/heartbeat",
                                 "/api/activities/motion",
-                                "/api/sensor-readings"
+                                "/api/sensor-readings",
+                                "/api/v1/alexa"
                         ).permitAll()
                         
                         .requestMatchers("/api/auth/register")
