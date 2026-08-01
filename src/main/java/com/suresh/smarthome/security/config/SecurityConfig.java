@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.suresh.smarthome.security.apikey.ApiKeyAuthenticationFilter;
 import com.suresh.smarthome.security.filter.JwtAuthenticationFilter;
 import com.suresh.smarthome.security.service.CustomUserDetailsService;
 
@@ -24,6 +25,7 @@ public class SecurityConfig {
     @SuppressWarnings("unused")
 	private final PasswordEncoder passwordEncoder;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ApiKeyAuthenticationFilter apiKeyAuthenticationFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
@@ -61,7 +63,11 @@ public class SecurityConfig {
 
                 .addFilterBefore(
                         jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterAfter(
+                        apiKeyAuthenticationFilter,
+                        JwtAuthenticationFilter.class);
 
         return http.build();
     }
