@@ -71,7 +71,7 @@ jobs:
             if [ -f "$BACKUP" ]; then
               cp -p "$BACKUP" "$JAR.rollback"
               mv "$JAR.rollback" "$JAR"
-              sudo -n systemctl restart smart-home.service
+              sudo -n /usr/bin/systemctl restart smart-home.service
               echo "Previous JAR restored."
             else
               echo "No backup found. Cannot roll back automatically."
@@ -92,7 +92,7 @@ jobs:
           install -o savi -g savi -m 0644 "$NEW_JAR" "$JAR.tmp"
           mv "$JAR.tmp" "$JAR"
 
-          if ! sudo -n systemctl restart smart-home.service; then
+          if ! sudo -n /usr/bin/systemctl restart smart-home.service; then
             rollback
             exit 1
           fi
@@ -116,11 +116,11 @@ jobs:
           done
 
           if [ "$HEALTH_OK" != true ]; then
-            sudo journalctl -u smart-home.service -n 40 --no-pager || true
+            sudo -n /usr/bin/journalctl -u smart-home.service -n 40 --no-pager || true
             rollback
             exit 1
           fi
 
           echo "Deployment successful."
           echo "Backup retained at: $BACKUP"
-          sudo systemctl --no-pager --full status smart-home.service
+          sudo -n /usr/bin/systemctl --no-pager --full status smart-home.service
