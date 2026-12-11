@@ -8,10 +8,16 @@ server:
 app:
   activity:
     retention-days: 90
+    cleanup:
+        enabled: true
 
 jwt:
   secret: ${JWT_SECRET}
   expiration: ${JWT_EXPIRATION:86400000}
-  
+
 integration:
    api-key: ${SMART_HOME_API_KEY}
+
+camera:
+    storage:
+        location: ${CAMERA_STORAGE_LOCATION:./camera-images}

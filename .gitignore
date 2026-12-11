@@ -37,3 +37,4 @@ build/
 
 # OS Files
 Thumbs.db
+.metadata/

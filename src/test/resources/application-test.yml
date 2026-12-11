@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:smarthome;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+jwt:
+  secret: "test-only-secret-key-for-smart-home-application-123456"
+  expiration: 86400000
+
+integration:
+  api-key: "test-only-api-key"
