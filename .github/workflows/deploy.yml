@@ -6,8 +6,16 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-home-backend-production
+  cancel-in-progress: false
+
 jobs:
-  build-deploy:
+  build:
+    name: Build JAR
     runs-on: ubuntu-latest
 
     steps:
@@ -22,48 +30,97 @@ jobs:
           cache: maven
 
       - name: Build Project
-        run: mvn clean package -DskipTests
+        run: |
+          chmod +x mvnw
+          ./mvnw -B clean package
 
-      - name: Copy JAR to EC2
-        uses: appleboy/scp-action@v0.1.7
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          source: "target/smart-home-backend-0.0.1-SNAPSHOT.jar"
-          target: "/home/ubuntu/"
-          strip_components: 1
-          overwrite: true
-          debug: true
+          name: smart-home-backend-jar
+          path: target/smart-home-backend-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 3
 
-      - name: Restart Smart Home Service
-        uses: appleboy/ssh-action@v1.2.0
+  deploy:
+    name: Deploy to Acer
+    needs: build
+    runs-on: [self-hosted, Linux, X64, acer]
+
+    steps:
+      - name: Download Built JAR
+        uses: actions/download-artifact@v4
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            set -e
+          name: smart-home-backend-jar
+          path: deploy-artifact
 
-            echo "========================================"
-            echo "Deploying Smart Home Backend"
-            echo "========================================"
+      - name: Deploy with Backup and Rollback
+        shell: bash
+        run: |
+          set -Eeuo pipefail
 
-            echo "Checking deployed JAR..."
-            ls -lh /home/ubuntu/smart-home-backend-0.0.1-SNAPSHOT.jar
+          APP_DIR="/opt/smart-home"
+          JAR="$APP_DIR/smart-home-backend.jar"
+          BACKUP_DIR="$APP_DIR/backups/jars"
+          NEW_JAR="$GITHUB_WORKSPACE/deploy-artifact/smart-home-backend-0.0.1-SNAPSHOT.jar"
+          TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
+          BACKUP="$BACKUP_DIR/smart-home-backend_${TIMESTAMP}.jar"
 
-            echo "Restarting service..."
-            sudo systemctl restart smart-home
+          rollback() {
+            echo "Deployment verification failed. Rolling back..."
+            if [ -f "$BACKUP" ]; then
+              cp -p "$BACKUP" "$JAR.rollback"
+              mv "$JAR.rollback" "$JAR"
+              sudo -n systemctl restart smart-home.service
+              echo "Previous JAR restored."
+            else
+              echo "No backup found. Cannot roll back automatically."
+            fi
+          }
 
-            echo "Waiting for application to start..."
-            sleep 15
+          test -f "$NEW_JAR"
+          mkdir -p "$BACKUP_DIR"
 
-            echo "Service Status:"
-            sudo systemctl is-active smart-home
+          if [ -f "$JAR" ]; then
+            cp -p "$JAR" "$BACKUP"
+            echo "Previous JAR backed up to: $BACKUP"
+          else
+            echo "Existing application JAR not found."
+            exit 1
+          fi
 
-            echo "Recent Logs:"
-            sudo journalctl -u smart-home -n 30 --no-pager
+          install -o savi -g savi -m 0644 "$NEW_JAR" "$JAR.tmp"
+          mv "$JAR.tmp" "$JAR"
 
-            echo "========================================"
-            echo "Deployment completed successfully!"
-            echo "========================================"
+          if ! sudo -n systemctl restart smart-home.service; then
+            rollback
+            exit 1
+          fi
+
+          echo "Waiting for application health endpoint..."
+          HEALTH_OK=false
+
+          for attempt in $(seq 1 30); do
+            STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
+              --max-time 3 http://127.0.0.1:8080/api/health || true)"
+
+            if systemctl is-active --quiet smart-home.service &&
+               [[ "$STATUS" =~ ^(2[0-9][0-9]|3[0-9][0-9]|403)$ ]]; then
+              echo "Application responded with HTTP $STATUS."
+              HEALTH_OK=true
+              break
+            fi
+
+            echo "Attempt $attempt/30: service/endpoint not ready (HTTP $STATUS)."
+            sleep 2
+          done
+
+          if [ "$HEALTH_OK" != true ]; then
+            sudo journalctl -u smart-home.service -n 40 --no-pager || true
+            rollback
+            exit 1
+          fi
+
+          echo "Deployment successful."
+          echo "Backup retained at: $BACKUP"
+          sudo systemctl --no-pager --full status smart-home.service

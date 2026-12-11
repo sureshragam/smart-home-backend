@@ -47,6 +47,12 @@ public class IotPurchaseController {
         return purchaseService.getAllPurchases();
     }
 
+    @Operation(summary = "Get previously used stores")
+    @GetMapping("/stores")
+    public List<String> getStores() {
+        return purchaseService.getStores();
+    }
+
     @Operation(summary = "Get purchase by ID")
     @GetMapping("/{id}")
     public PurchaseResponse getPurchase(@PathVariable Long id) {

@@ -18,6 +18,12 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface IotPurchaseRepository extends JpaRepository<IotPurchase, Long> {
 
+
+    @Query("SELECT DISTINCT p.vendor FROM IotPurchase p "
+            + "WHERE p.vendor IS NOT NULL AND TRIM(p.vendor) <> '' "
+            + "ORDER BY p.vendor")
+    List<String> findDistinctVendors();
+
     List<IotPurchase> findByStatus(PurchaseStatus status);
 
     List<IotPurchase> findByPurchaseDateBetween(

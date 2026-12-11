@@ -70,6 +70,10 @@ public class IotPurchaseService {
         return IotPurchaseMapper.toResponse(savedPurchase, savedItems);
     }
 
+    public List<String> getStores() {
+        return purchaseRepository.findDistinctVendors();
+    }
+
     public PurchaseResponse getPurchase(Long id) {
 
         IotPurchase purchase = getPurchaseEntity(id);
