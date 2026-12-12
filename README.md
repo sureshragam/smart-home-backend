@@ -37,7 +37,8 @@ A production-style backend application built with **Spring Boot** for managing s
 
 ### Deployment
 
-- Apache Tomcat
+- Executable Spring Boot JAR
+- Systemd
 - Nginx
 - AWS EC2
 - Let's Encrypt SSL
@@ -108,14 +109,9 @@ Detailed project architecture is available in the **docs** directory.
 | ------ | -------- |
 | GET | `/api/health` |
 
-> **Upcoming APIs**
->
-> - Investment Management APIs
-> - Authentication APIs
-> - Sensor Reading APIs
-> - Automation APIs
+Authentication, sensor, inventory, camera, notification, monitoring, and integration APIs are also implemented.
 
-Complete API documentation is available in **docs/07-API-Documentation.md**.
+Complete API documentation is available in **docs/06-API-Documentation.md**.
 
 ---
 
@@ -133,10 +129,14 @@ Complete API documentation is available in **docs/07-API-Documentation.md**.
 - Health APIs
 - Device Heartbeat Processing
 - Motion Event Processing
+- JWT Authentication
+- Sensor and Inventory APIs
+- Camera and Notification APIs
+- Monitoring APIs
 - Request Validation
 - Global Exception Handling
-- AWS EC2 Deployment
-- Apache Tomcat Deployment
+- AWS EC2 Deployment with GitHub Actions
+- Executable JAR Deployment with Systemd
 - HTTPS Configuration
 
 ### 🚧 In Progress
@@ -147,11 +147,8 @@ Complete API documentation is available in **docs/07-API-Documentation.md**.
 
 ### 🔮 Planned
 
-- Spring Security & JWT Authentication
-- Project Investment Management
 - Home Automation Engine
 - Analytics Dashboard
-- Notification Service
 - ESP32-CAM Support
 - OTA Firmware Updates
 - WebSocket Integration
@@ -164,9 +161,9 @@ Complete API documentation is available in **docs/07-API-Documentation.md**.
 ### Prerequisites
 
 - Java 21
-- Maven
+- Maven (the included Maven Wrapper may be used)
 - MySQL
-- Apache Tomcat 10
+- A shell with `bash` (Linux/macOS), or `mvnw.cmd` on Windows
 
 ### Clone Repository
 
@@ -183,14 +180,28 @@ cd smart-home-backend
 ### Build Project
 
 ```bash
-mvn clean install
+./mvnw clean install
 ```
 
 ### Run Application
 
+The default configuration is externalized for secrets and production database
+settings. For local development, use the `local` profile and provide the
+required secrets:
+
 ```bash
+export SPRING_PROFILES_ACTIVE=local
+export JWT_SECRET='a-long-random-secret-value'
+export SMART_HOME_API_KEY='a-local-api-key'
 ./mvnw spring-boot:run
 ```
+
+The local profile expects MySQL at `jdbc:mysql://localhost:3306/smart_home`
+with username `root` and password `root`. Create the database before starting
+the application, and change these values in `application-local.yml` if needed.
+The production profile uses `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`; it
+also expects `JWT_SECRET` and `SMART_HOME_API_KEY` to be supplied by the
+service environment.
 
 ---
 

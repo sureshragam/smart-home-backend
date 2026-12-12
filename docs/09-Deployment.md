@@ -26,8 +26,9 @@ The deployment consists of the following components.
 ## Application Layer
 
 - Java 21
-- Apache Tomcat
+- Embedded Spring Boot web server
 - Spring Boot Application
+- Executable JAR
 
 ## Database
 
@@ -50,15 +51,18 @@ The deployment architecture is illustrated in the Deployment Diagram.
 
 # 4. Deployment Workflow
 
-The deployment process follows these steps.
+The repository's GitHub Actions workflow builds and deploys an executable JAR.
 
-1. Source code is committed to GitHub.
-2. Maven builds the project.
-3. A WAR file is generated.
-4. The WAR file is deployed to Apache Tomcat.
-5. Tomcat starts the Spring Boot application.
-6. Nginx forwards HTTPS requests to Tomcat.
-7. Clients securely access the REST APIs.
+1. A push to `main`, or a manual workflow dispatch, starts the workflow.
+2. GitHub Actions uses Java 21 and the Maven Wrapper to run `clean package`.
+3. The JAR is uploaded as a workflow artifact.
+4. The `acer` self-hosted Linux runner downloads the JAR.
+5. The workflow backs up the existing JAR in `/opt/smart-home/backups/jars`.
+6. The new JAR is installed at `/opt/smart-home/smart-home-backend.jar`.
+7. `smart-home.service` is restarted through `systemctl`.
+8. The workflow checks `http://127.0.0.1:8080/api/health` and rolls back to the
+   previous JAR if service verification fails.
+9. Nginx forwards external HTTPS requests to the Spring Boot process.
 
 ---
 
@@ -69,21 +73,21 @@ Current production infrastructure includes:
 - AWS EC2
 - Ubuntu Linux
 - Java 21
-- Apache Tomcat
+- Executable Spring Boot JAR
+- Systemd (`smart-home.service`)
 - Nginx
 - MySQL
 - Let's Encrypt SSL
+- GitHub Actions
 
 ---
 
 # 6. Application Server
 
-Apache Tomcat is responsible for:
-
-- Hosting the Spring Boot application
-- Managing application lifecycle
-- Processing HTTP requests
-- Deploying WAR packages
+The Spring Boot Maven plugin packages an executable JAR. A systemd unit named
+`smart-home.service` starts that JAR and manages application lifecycle,
+restarts, and logs. No WAR file or external Apache Tomcat installation is
+required by the current deployment workflow.
 
 ---
 
@@ -122,8 +126,14 @@ Typical configuration includes:
 - Server ports
 - Logging
 - Active Spring Profile
-- JWT Secret *(Future)*
-- API Keys *(Future)*
+- JWT secret and expiration
+- Integration API key
+- Camera image storage location
+
+The `prod` profile reads `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from
+environment variables. The shared application configuration also requires
+`JWT_SECRET` and `SMART_HOME_API_KEY`; `JWT_EXPIRATION` defaults to
+86400000 ms and `CAMERA_STORAGE_LOCATION` defaults to `./camera-images`.
 
 Sensitive configuration values should never be committed to source control.
 
