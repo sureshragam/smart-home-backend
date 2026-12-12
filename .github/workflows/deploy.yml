@@ -66,16 +66,48 @@ jobs:
           TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
           BACKUP="$BACKUP_DIR/smart-home-backend_${TIMESTAMP}.jar"
 
+          check_health() {
+            for attempt in $(seq 1 30); do
+              STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
+                --max-time 3 http://127.0.0.1:8080/api/health || true)"
+
+              if sudo -n /usr/bin/systemctl is-active --quiet smart-home.service &&
+                 [[ "$STATUS" =~ ^(2[0-9][0-9]|3[0-9][0-9]|403)$ ]]; then
+                echo "Application responded with HTTP $STATUS."
+                return 0
+              fi
+
+              echo "Attempt $attempt/30: service/endpoint not ready (HTTP $STATUS)."
+              sleep 2
+            done
+
+            return 1
+          }
+
           rollback() {
             echo "Deployment verification failed. Rolling back..."
-            if [ -f "$BACKUP" ]; then
-              cp -p "$BACKUP" "$JAR.rollback"
-              mv "$JAR.rollback" "$JAR"
-              sudo -n /usr/bin/systemctl restart smart-home.service
-              echo "Previous JAR restored."
-            else
+
+            if [ ! -f "$BACKUP" ]; then
               echo "No backup found. Cannot roll back automatically."
+              return 1
             fi
+
+            cp -p "$BACKUP" "$JAR.rollback"
+            mv "$JAR.rollback" "$JAR"
+
+            if ! sudo -n /usr/bin/systemctl restart smart-home.service; then
+              echo "ERROR: Previous JAR restored, but service restart failed."
+              return 1
+            fi
+
+            if check_health; then
+              echo "Rollback successful. Previous application is healthy."
+              return 0
+            fi
+
+            echo "ERROR: Previous JAR restored, but health verification failed."
+            sudo -n /usr/bin/journalctl -u smart-home.service -n 40 --no-pager || true
+            return 1
           }
 
           test -f "$NEW_JAR"
@@ -93,31 +125,15 @@ jobs:
           mv "$JAR.tmp" "$JAR"
 
           if ! sudo -n /usr/bin/systemctl restart smart-home.service; then
-            rollback
+            rollback || true
             exit 1
           fi
 
           echo "Waiting for application health endpoint..."
-          HEALTH_OK=false
 
-          for attempt in $(seq 1 30); do
-            STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
-              --max-time 3 http://127.0.0.1:8080/api/health || true)"
-
-            if systemctl is-active --quiet smart-home.service &&
-               [[ "$STATUS" =~ ^(2[0-9][0-9]|3[0-9][0-9]|403)$ ]]; then
-              echo "Application responded with HTTP $STATUS."
-              HEALTH_OK=true
-              break
-            fi
-
-            echo "Attempt $attempt/30: service/endpoint not ready (HTTP $STATUS)."
-            sleep 2
-          done
-
-          if [ "$HEALTH_OK" != true ]; then
+          if ! check_health; then
             sudo -n /usr/bin/journalctl -u smart-home.service -n 40 --no-pager || true
-            rollback
+            rollback || true
             exit 1
           fi
 
