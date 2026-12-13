@@ -17,9 +17,11 @@ import com.suresh.smarthome.inventory.repository.IotComponentRepository;
 import com.suresh.smarthome.inventory.repository.IotStockMovementRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class IotComponentService {
 
@@ -40,6 +42,7 @@ public class IotComponentService {
         component.setSku(sku);
 
         IotComponent saved = componentRepository.save(component);
+        log.info("Added inventory component {}", saved.getId());
 
         return toResponseWithStock(saved);
     }
@@ -75,7 +78,9 @@ public class IotComponentService {
             component.setActive(request.getActive());
         }
 
-        return toResponseWithStock(componentRepository.save(component));
+        IotComponent updated = componentRepository.save(component);
+        log.info("Updated inventory component {}", updated.getId());
+        return toResponseWithStock(updated);
     }
 
     public List<ComponentResponse> getAllComponents() {

@@ -14,11 +14,13 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
+import lombok.extern.slf4j.Slf4j;
 
 import oshi.SystemInfo;
 import oshi.hardware.NetworkIF;
 
 @Component
+@Slf4j
 public class NetworkMetricsCollector {
 
 	private final SystemInfo systemInfo = new SystemInfo();
@@ -100,13 +102,14 @@ public class NetworkMetricsCollector {
 
 				} catch (IOException | NumberFormatException exception) {
 
-					System.err.println("Unable to collect network metrics for " + name + ": " + exception.getMessage());
+					log.warn("Unable to collect network metrics for interface {}",
+							name, exception);
 				}
 			}
 
 		} catch (Exception exception) {
 
-			System.err.println("Unable to enumerate network interfaces: " + exception.getMessage());
+			log.error("Unable to enumerate network interfaces", exception);
 		}
 
 		return metrics;
@@ -161,8 +164,8 @@ public class NetworkMetricsCollector {
 
 			} catch (Exception exception) {
 
-				System.err
-						.println("Unable to collect interface " + networkIF.getName() + ": " + exception.getMessage());
+				log.warn("Unable to collect network metrics for interface {}",
+						networkIF.getName(), exception);
 			}
 		}
 

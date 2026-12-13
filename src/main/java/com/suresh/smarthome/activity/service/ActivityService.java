@@ -20,11 +20,13 @@ import com.suresh.smarthome.sensor.entity.Sensor;
 import com.suresh.smarthome.sensor.repository.SensorRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ActivityService {
 
     private final ActivityRepository activityRepository;
@@ -79,6 +81,8 @@ public class ActivityService {
                 .build();
 
         activityRepository.save(activity);
+        log.info("Recorded {} event for sensor {}",
+                activityType, sensor.getSensorCode());
     }
 
 }

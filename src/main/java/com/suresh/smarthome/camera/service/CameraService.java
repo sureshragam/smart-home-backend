@@ -11,9 +11,11 @@ import com.suresh.smarthome.device.entity.Device;
 import com.suresh.smarthome.device.repository.DeviceRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CameraService {
 
     private final DeviceRepository deviceRepository;
@@ -24,21 +26,29 @@ public class CameraService {
 
         Device device = getDevice(deviceCode);
 
-        return tabletCameraClient.switchCamera(device.getIpAddress());
+        String result = tabletCameraClient.switchCamera(device.getIpAddress());
+        log.info("Switched camera for device {}", deviceCode);
+        return result;
     }
 
     public CameraCaptureResponse capture(String deviceCode) {
 
         Device device = getDevice(deviceCode);
 
-        return tabletCameraClient.capture(device.getIpAddress());
+        CameraCaptureResponse response =
+                tabletCameraClient.capture(device.getIpAddress());
+        log.info("Captured image from device {}", deviceCode);
+        return response;
     }
 
     public ByteArrayResource getSnapshot(String deviceCode) {
 
         Device device = getDevice(deviceCode);
 
-        return tabletCameraClient.getSnapshot(device.getIpAddress());
+        ByteArrayResource snapshot =
+                tabletCameraClient.getSnapshot(device.getIpAddress());
+        log.debug("Retrieved camera snapshot for device {}", deviceCode);
+        return snapshot;
     }
 
     private Device getDevice(String deviceCode) {
