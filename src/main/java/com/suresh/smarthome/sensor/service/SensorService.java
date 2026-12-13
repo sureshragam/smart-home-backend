@@ -32,9 +32,11 @@ import com.suresh.smarthome.sensor.repository.SensorRepository;
 import com.suresh.smarthome.sensor.enums.ReadingType;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SensorService {
 
     private final SensorRepository sensorRepository;
@@ -115,6 +117,8 @@ public class SensorService {
                 .build();
 
         Sensor savedSensor = sensorRepository.save(sensor);
+        log.info("Registered sensor {} for device {}",
+                savedSensor.getSensorCode(), device.getDeviceCode());
 
         return AddSensorResponse.builder()
                 .sensorCode(savedSensor.getSensorCode())

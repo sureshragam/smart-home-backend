@@ -19,9 +19,11 @@ import com.suresh.smarthome.device.mapper.DeviceMapper;
 import com.suresh.smarthome.device.repository.DeviceRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DeviceService {
 
     private final DeviceRepository deviceRepository;
@@ -48,20 +50,21 @@ public class DeviceService {
         device.setLastSeen(DateTimeUtil.now());
 
         deviceRepository.save(device);
+        log.debug("Processed heartbeat for device {}", device.getDeviceCode());
     }
     
     public DeviceResponse addDevice(AddDeviceRequest request) {
-    	String deviceCode = generateDeviceCode(request);
-    	Optional<Device> existingDevice = deviceRepository.findByDeviceCode(deviceCode);
-    	if(existingDevice.isPresent()) {
-    		throw new ResourceAlreadyExistsException(
-    		        String.format("Device with code '%s' already exists.", deviceCode));
-    	}
-    	Device newDevice  = DeviceMapper.toDevice(request);
-    	newDevice.setDeviceCode(deviceCode);
-    	Device savedDevice = deviceRepository.save(newDevice);
-    	return DeviceMapper.toResponse(savedDevice);
-    	
+        String deviceCode = generateDeviceCode(request);
+        Optional<Device> existingDevice = deviceRepository.findByDeviceCode(deviceCode);
+        if (existingDevice.isPresent()) {
+            throw new ResourceAlreadyExistsException(
+                    String.format("Device with code '%s' already exists.", deviceCode));
+        }
+        Device newDevice = DeviceMapper.toDevice(request);
+        newDevice.setDeviceCode(deviceCode);
+        Device savedDevice = deviceRepository.save(newDevice);
+        log.info("Added device {}", savedDevice.getDeviceCode());
+        return DeviceMapper.toResponse(savedDevice);
     }
     
     public void registerDevice(RegisterDeviceRequest request) {
@@ -81,6 +84,7 @@ public class DeviceService {
         device.setLastSeen(DateTimeUtil.now());
 
         deviceRepository.save(device);
+        log.info("Device {} registered and marked online", device.getDeviceCode());
     }
     public DeviceResponse getDevice(String deviceCode) {
 

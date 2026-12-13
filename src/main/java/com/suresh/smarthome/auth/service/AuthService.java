@@ -5,6 +5,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
@@ -51,10 +54,15 @@ public class AuthService {
 
     public String login(LoginRequest request, HttpServletResponse response) {
 
-    authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                    request.getEmail(),
-                    request.getPassword()));
+    try {
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getEmail(),
+                        request.getPassword()));
+    } catch (AuthenticationException ex) {
+        log.warn("Login failed: {}", ex.getClass().getSimpleName());
+        throw ex;
+    }
 
     UserDetails user =
             customUserDetailsService.loadUserByUsername(
@@ -71,7 +79,7 @@ public class AuthService {
             .build();
 
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    System.out.println("Using ResponseCookie login()");
+    log.info("User login succeeded");
 
     return "Login Successful";
 }
@@ -97,6 +105,7 @@ public class AuthService {
                 .build();
 
         appUserRepository.save(user);
+        log.info("User account registered");
 
         return RegisterResponse.builder()
                 .message("User registered successfully.")
@@ -114,6 +123,7 @@ public class AuthService {
             .build();
 
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    log.info("User logged out");
 
     return "Logout Successful";
 }
