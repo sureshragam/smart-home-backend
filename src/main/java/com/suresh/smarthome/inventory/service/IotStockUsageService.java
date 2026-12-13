@@ -19,9 +19,11 @@ import com.suresh.smarthome.inventory.repository.IotComponentRepository;
 import com.suresh.smarthome.inventory.repository.IotStockMovementRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class IotStockUsageService {
 
@@ -71,6 +73,8 @@ public class IotStockUsageService {
         IotStockMovement savedMovement =
                 stockMovementRepository.save(movement);
 
+        log.info("Recorded stock usage movement {} for component {}",
+                savedMovement.getId(), component.getId());
         return StockMovementResponse.builder()
                 .id(savedMovement.getId())
                 .componentId(component.getId())

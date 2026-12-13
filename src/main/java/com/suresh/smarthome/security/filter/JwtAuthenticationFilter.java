@@ -101,7 +101,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         } catch (JwtException | IllegalArgumentException ex) {
 
-            logger.debug("JWT validation failed: {}", ex.getMessage());
+            logger.debug("JWT validation failed for {} ({})",
+                    request.getRequestURI(), ex.getClass().getSimpleName());
 
             SecurityContextHolder.clearContext();
         }

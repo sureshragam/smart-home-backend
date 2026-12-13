@@ -9,9 +9,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class NetworkLatencyCollector {
 
 	private static final int PING_COUNT = 3;
@@ -63,6 +67,8 @@ public class NetworkLatencyCollector {
 			if (!completed) {
 				process.destroyForcibly();
 				outputFuture.cancel(true);
+				log.warn("Latency measurement timed out for target {}",
+						targetName);
 				return unavailable(targetName, address);
 			}
 
@@ -92,6 +98,8 @@ public class NetworkLatencyCollector {
 
 		} catch (Exception exception) {
 
+			log.warn("Unable to measure latency for target {}",
+					targetName, exception);
 			return unavailable(targetName, address);
 
 		} finally {

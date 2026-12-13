@@ -27,9 +27,11 @@ import com.suresh.smarthome.inventory.repository.IotPurchaseRepository;
 import com.suresh.smarthome.inventory.repository.IotStockMovementRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class IotPurchaseService {
 
@@ -67,6 +69,8 @@ public class IotPurchaseService {
         List<IotPurchaseItem> savedItems =
                 purchaseItemRepository.saveAll(items);
 
+        log.info("Created draft purchase {} with {} item(s)",
+                savedPurchase.getId(), savedItems.size());
         return IotPurchaseMapper.toResponse(savedPurchase, savedItems);
     }
 
@@ -175,6 +179,8 @@ public class IotPurchaseService {
         IotPurchase completedPurchase =
                 purchaseRepository.save(purchase);
 
+        log.info("Completed purchase {} with {} item(s)",
+                completedPurchase.getId(), items.size());
         return IotPurchaseMapper.toResponse(
                 completedPurchase, items);
     }

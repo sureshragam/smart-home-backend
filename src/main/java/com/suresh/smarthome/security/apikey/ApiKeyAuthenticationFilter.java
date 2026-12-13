@@ -12,9 +12,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String API_KEY_HEADER = "X-API-Key";
@@ -38,6 +40,8 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
         if (apiKey == null || apiKey.isBlank()) {
 
+            log.warn("Rejected integration request with missing API key: {}",
+                    request.getRequestURI());
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,
                     "Missing API Key");
@@ -47,6 +51,8 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
         if (!apiKey.equals(apiKeyProperties.getApiKey())) {
 
+            log.warn("Rejected integration request with invalid API key: {}",
+                    request.getRequestURI());
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,
                     "Invalid API Key");

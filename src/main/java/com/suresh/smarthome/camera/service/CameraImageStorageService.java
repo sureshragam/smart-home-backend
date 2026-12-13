@@ -23,9 +23,11 @@ import com.suresh.smarthome.device.enums.DeviceType;
 import com.suresh.smarthome.device.repository.DeviceRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CameraImageStorageService {
 
     private static final int MAX_IMAGE_SIZE = 2 * 1024 * 1024;
@@ -120,7 +122,10 @@ public class CameraImageStorageService {
 
             // Repository save commits its own transaction.
             // A failed save is caught below and the file is removed.
-            return cameraImageRepository.save(cameraImage);
+            CameraImage savedImage = cameraImageRepository.save(cameraImage);
+            log.info("Stored camera image {} for device {} ({} bytes)",
+                    savedImage.getId(), deviceCode, image.length);
+            return savedImage;
 
         } catch (Exception exception) {
             try {
@@ -129,6 +134,7 @@ public class CameraImageStorageService {
             } catch (IOException cleanupException) {
                 exception.addSuppressed(cleanupException);
             }
+            log.warn("Failed to store camera image for device {}", deviceCode);
             throw exception;
         }
     }

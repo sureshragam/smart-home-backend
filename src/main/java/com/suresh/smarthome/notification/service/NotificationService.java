@@ -17,9 +17,11 @@ import com.suresh.smarthome.notification.repository.NotificationRepository;
 import com.suresh.smarthome.sensor.enums.UnitType;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
@@ -50,6 +52,8 @@ public class NotificationService {
     	            existing.getNotificationTime().plusHours(NotificationConstants.TEMPERATURE_NOTIFICATION_COOLDOWN_HOURS);
 
     	    if (LocalDateTime.now().isBefore(nextAllowedNotificationTime)) {
+                log.debug("Suppressed duplicate {} notification for sensor {}",
+                        type, sensorCode);
     	        return existing;
     	    }
     	}
@@ -68,7 +72,11 @@ public class NotificationService {
                 .notificationTime(LocalDateTime.now())
                 .build();
 
-        return notificationRepository.save(notification);
+        Notification savedNotification =
+                notificationRepository.save(notification);
+        log.info("Created {} {} notification for sensor {}",
+                priority, type, sensorCode);
+        return savedNotification;
     }
 
     public List<Notification> getNotifications()
@@ -102,6 +110,7 @@ public class NotificationService {
         notification.setStatus(NotificationStatus.READ);
 
         notificationRepository.save(notification);
+        log.info("Marked notification {} as read", notificationId);
     }
     @Transactional
     public void markAllAsRead() {
@@ -112,6 +121,7 @@ public class NotificationService {
 
         notifications.forEach(notification ->
                 notification.setStatus(NotificationStatus.READ));
+        log.info("Marked {} notifications as read", notifications.size());
     }
 
 }

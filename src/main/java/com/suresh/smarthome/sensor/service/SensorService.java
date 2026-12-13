@@ -81,6 +81,8 @@ public class SensorService {
 
         SensorReading savedReading = sensorReadingRepository.save(reading);
 
+        log.debug("Recorded {} reading for sensor {}",
+                request.getReadingType(), sensor.getSensorCode());
         checkNotificationRules(savedReading);
 
         return SensorReadingMapper.toResponse(savedReading);
